@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Busca de Produtos em Catálogos</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0efe9;
+      --border: rgba(0,0,0,0.1);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text2: #6b6a65;
+      --text3: #a09f9a;
+      --accent: #1a1a18;
+      --accent-text: #ffffff;
+      --success-bg: #eaf3de;
+      --success-text: #3b6d11;
+      --error-bg: #fcebeb;
+      --error-text: #a32d2d;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 660px; margin: 0 auto; }
+
+    .header { margin-bottom: 2.5rem; }
+    .header h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+    .header p { font-size: 15px; color: var(--text2); line-height: 1.5; }
+
+    .card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 12px;
+    }
+
+    .upload-zone {
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s;
+      background: var(--surface2);
+    }
+    .upload-zone:hover { background: #e8e7e1; }
+
+    .upload-icon {
+      width: 36px; height: 36px;
+      margin: 0 auto 10px;
+      background: var(--surface);
+      border: 0.5px solid var(--border2);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .upload-icon svg { width: 20px; height: 20px; stroke: var(--text2); fill: none; stroke-width: 1.8; }
+    .upload-label { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+    .upload-sub { font-size: 12px; color: var(--text3); }
+
+    input[type=file] { display: none; }
+
+    .file-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .file-item {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .file-item svg { width: 16px; height: 16px; stroke: var(--text3); fill: none; stroke-width: 1.8; flex-shrink: 0; }
+    .file-item .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item .fsize { color: var(--text3); font-size: 12px; flex-shrink: 0; }
+    .file-item .rm { cursor: pointer; color: var(--text3); padding: 2px; flex-shrink: 0; }
+    .file-item .rm:hover { color: var(--text); }
+    .file-item .rm svg { width: 14px; height: 14px; }
+
+    .photo-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .photo-thumb {
+      position: relative; width: 72px; height: 72px;
+      border-radius: var(--radius); overflow: hidden;
+      border: 0.5px solid var(--border);
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-rm {
+      position: absolute; top: 3px; right: 3px;
+      background: rgba(0,0,0,0.5); border-radius: 50%;
+      width: 18px; height: 18px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #fff;
+    }
+    .photo-rm svg { width: 10px; height: 10px; stroke: #fff; fill: none; stroke-width: 2.5; }
+
+    .search-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-top: 1.5rem;
+    }
+    .search-btn:hover:not(:disabled) { opacity: 0.85; }
+    .search-btn:active:not(:disabled) { transform: scale(0.99); }
+    .search-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .search-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .result {
+      margin-top: 1.25rem;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: none;
+    }
+    .result.show { display: block; }
+    .result-head {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text3); margin-bottom: 12px;
+    }
+    .result-head svg { width: 16px; height: 16px; stroke: var(--text3); fill: none; stroke-width: 2; }
+    .result-body { font-size: 14px; line-height: 1.75; white-space: pre-wrap; color: var(--text); }
+
+    .loading-row { display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 14px; }
+    .spinner {
+      width: 18px; height: 18px; flex-shrink: 0;
+      border: 2px solid var(--border2);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .err { color: var(--error-text); background: var(--error-bg); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; }
+
+    .hint { font-size: 12px; color: var(--text3); text-align: center; padding: 10px 0 0; }
+
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap');
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Busca em catálogos</h1>
+    <p>Envie seus catálogos em PDF e uma foto do produto.<br>A IA identifica e localiza o item para você.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Catálogos PDF</div>
+    <div class="upload-zone" onclick="document.getElementById('pdfInput').click()">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <div class="upload-label">Adicionar PDFs</div>
+      <div class="upload-sub">Vários catálogos simultâneos</div>
+    </div>
+    <input type="file" id="pdfInput" accept=".pdf" multiple />
+    <div class="file-list" id="pdfList"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Foto do produto</div>
+    <div class="upload-zone" onclick="document.getElementById('photoInput').click()">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </div>
+      <div class="upload-label">Adicionar foto</div>
+      <div class="upload-sub">JPG ou PNG — foto de celular funciona</div>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" multiple />
+    <div class="photo-grid" id="photoGrid"></div>
+  </div>
+
+  <button class="search-btn" id="searchBtn" disabled onclick="startSearch()">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Buscar produto nos catálogos
+  </button>
+
+  <div class="hint" id="hint">Adicione ao menos 1 catálogo e 1 foto para buscar</div>
+
+  <div class="result" id="result">
+    <div class="result-head">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Resultado da busca
+    </div>
+    <div class="result-body" id="resultBody"></div>
+  </div>
+</div>
+
+<script>
+  let pdfs = [], photos = [];
+
+  const iconFile = `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+  const iconX = `<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
+  function fmt(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return Math.round(b/1024) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+
+  function renderPdfs() {
+    const el = document.getElementById('pdfList');
+    el.innerHTML = pdfs.map((f,i) => `
+      <div class="file-item">
+        ${iconFile}
+        <span class="fname">${f.name}</span>
+        <span class="fsize">${fmt(f.size)}</span>
+        <span class="rm" onclick="pdfs.splice(${i},1);renderPdfs()">${iconX}</span>
+      </div>`).join('');
+    updateBtn();
+  }
+
+  function renderPhotos() {
+    const el = document.getElementById('photoGrid');
+    el.innerHTML = photos.map((f,i) => {
+      const url = URL.createObjectURL(f);
+      return `<div class="photo-thumb">
+        <img src="${url}" alt="foto">
+        <span class="photo-rm" onclick="photos.splice(${i},1);renderPhotos()">${iconX}</span>
+      </div>`;
+    }).join('');
+    updateBtn();
+  }
+
+  function updateBtn() {
+    const ok = pdfs.length > 0 && photos.length > 0;
+    document.getElementById('searchBtn').disabled = !ok;
+    document.getElementById('hint').textContent = ok
+      ? `${pdfs.length} catálogo(s) · ${photos.length} foto(s) — pronto para buscar`
+      : 'Adicione ao menos 1 catálogo e 1 foto para buscar';
+  }
+
+  document.getElementById('pdfInput').addEventListener('change', e => {
+    pdfs = [...pdfs, ...Array.from(e.target.files)]; e.target.value = ''; renderPdfs();
+  });
+  document.getElementById('photoInput').addEventListener('change', e => {
+    photos = [...photos, ...Array.from(e.target.files)]; e.target.value = ''; renderPhotos();
+  });
+
+  async function toBase64(file) {
+    return new Promise((res,rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(',')[1]);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function startSearch() {
+    const btn = document.getElementById('searchBtn');
+    const result = document.getElementById('result');
+    const body = document.getElementById('resultBody');
+
+    btn.disabled = true;
+    result.className = 'result show';
+    body.innerHTML = '<div class="loading-row"><div class="spinner"></div>Analisando foto e varrendo os catálogos…</div>';
+
+    try {
+      const parts = [{
+        type: 'text',
+        text: `Você é um especialista em identificar produtos em catálogos. O usuário enviou ${photos.length} foto(s) de um produto e ${pdfs.length} catálogo(s) PDF.\n\nAnalise a(s) foto(s) e busque nos catálogos o produto correspondente. Responda com:\n1. Nome e descrição do produto identificado\n2. Código ou referência no catálogo\n3. Página ou seção onde está\n4. Preço e outras informações disponíveis\n5. Grau de confiança da correspondência\n\nSe não encontrar correspondência exata, indique o produto mais próximo. Seja direto e objetivo.`
+      }];
+
+      for (const p of photos) {
+        const b64 = await toBase64(p);
+        parts.push({ type: 'image', source: { type: 'base64', media_type: p.type || 'image/jpeg', data: b64 } });
+      }
+      for (const p of pdfs) {
+        const b64 = await toBase64(p);
+        parts.push({ type: 'text', text: `\n--- Catálogo: ${p.name} ---` });
+        parts.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } });
+      }
+
+      const resp = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: parts }] })
+      });
+
+      const data = await resp.json();
+      if (data.error) throw new Error(data.error.message || data.error);
+
+      const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+      body.textContent = text || 'Nenhum resultado retornado.';
+    } catch (err) {
+      body.innerHTML = `<div class="err">Erro: ${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      updateBtn();
+    }
+  }
+</script>
+</body>
+</html>

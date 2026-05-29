@@ -1,0 +1,6 @@
+{
+  "name": "catalog-search",
+  "version": "1.0.0",
+  "description": "Busca de produtos em catálogos PDF com IA",
+  "engines": { "node": "18.x" }
+}
